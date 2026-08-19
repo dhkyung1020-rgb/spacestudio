@@ -999,11 +999,19 @@ async function buildGradingImage(){
   const colW=(Wpx-pad*2-colGap)/2,planH=Math.round(colW*ROOM_D/ROOM_W);
   const tmp=document.createElement('canvas').getContext('2d');tmp.font='13px Pretendard,sans-serif';
   const rows=state.notes.length;
+  const memoW=Wpx-pad*2-30;                 // 메모 글이 들어갈 가로 폭
+  tmp.font='13px Pretendard,sans-serif';
+  const memoLineH=19, memoGap=9;
+  const noteWrapped=state.notes.map(n=>{
+    const txt=n.text&&n.text.trim()?n.text.trim():'(설명 없음)';
+    return wrapText(tmp,txt,memoW);         // 길면 여러 줄로 자동 줄바꿈
+  });
   const descLines=state.desc?wrapText(tmp,state.desc,Wpx-pad*2-14):[];
   const headerH=92,labelH=22;
   const planTop=pad+headerH+16+labelH;
   const memoTop=planTop+planH+28;
-  const memoH=24+Math.max(rows,1)*26+(state.desc?(16+descLines.length*19):0);
+  const notesH=rows?noteWrapped.reduce((a,ls)=>a+Math.max(ls.length,1)*memoLineH+memoGap,0):20;
+  const memoH=24+notesH+(state.desc?(16+descLines.length*19):0);
   const H=memoTop+memoH+pad;
   const SC=2,cv=document.createElement('canvas');cv.width=Wpx*SC;cv.height=H*SC;
   const ctx=cv.getContext('2d');ctx.scale(SC,SC);
@@ -1034,11 +1042,12 @@ async function buildGradingImage(){
   ctx.fillStyle='#15233F';ctx.font='700 16px "Space Grotesk",Pretendard,sans-serif';ctx.fillText('메모',pad,my);my+=22;
   if(!rows){ctx.fillStyle='#8a97ad';ctx.font='13px Pretendard,sans-serif';ctx.fillText('작성된 메모가 없습니다.',pad,my);my+=20;}
   state.notes.forEach((n,i)=>{
+    const lines=noteWrapped[i];
     ctx.fillStyle='#F4A929';ctx.beginPath();ctx.arc(pad+9,my-4,9,0,7);ctx.fill();
     ctx.fillStyle='#3a2c00';ctx.font='700 11px "Space Mono",monospace';ctx.textAlign='center';ctx.fillText(String(i+1),pad+9,my-0.5);
     ctx.textAlign='left';ctx.fillStyle='#28324a';ctx.font='13px Pretendard,sans-serif';
-    const txt=n.text&&n.text.trim()?n.text.trim():'(설명 없음)';
-    ctx.fillText(fitText(ctx,txt,Wpx-pad*2-30),pad+26,my);my+=26;});
+    lines.forEach((ln,li)=>ctx.fillText(ln,pad+26,my+li*memoLineH));
+    my+=Math.max(lines.length,1)*memoLineH+memoGap;});
   if(state.desc){my+=10;ctx.fillStyle='#465576';ctx.font='600 13px Pretendard,sans-serif';ctx.fillText('설명',pad,my);my+=18;
     ctx.fillStyle='#28324a';ctx.font='13px Pretendard,sans-serif';for(const l of descLines){ctx.fillText(l,pad+14,my);my+=19;}}
   return cv;
